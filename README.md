@@ -1,11 +1,38 @@
-# @yldfi/enso-core
+<p align="center">
+  <img src="logo-128.png" alt="yldfi" width="128" height="128">
+</p>
 
-Runtime-agnostic (`viem`-only) Enso Router V2 safety guards, Weiroll calldata inspection, `safeRouteSingle` wrapping, and balanced Curve LP / wrapper bundle builders.
+<h1 align="center">@yldfi/enso-core</h1>
 
-## Install
+<p align="center">
+  Runtime-agnostic Enso Router V2 safety guards, Weiroll calldata inspection, safeRouteSingle wrapping, and balanced Curve LP bundle builders
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@yldfi/enso-core"><img src="https://badge.fury.io/js/@yldfi%2Fenso-core.svg" alt="npm version"></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://socket.dev/npm/package/@yldfi/enso-core"><img src="https://badge.socket.dev/npm/package/@yldfi/enso-core/0.1.1" alt="Socket Badge"></a> <!-- x-release-please-version -->
+</p>
+
+## Features
+
+- **Enso V2 target & spender validation** - Blocks approvals and direct calls targeting the shared `EnsoShortcuts` executor or zero address, and enforces strict `router` vs `delegate` strategy targets
+- **Weiroll calldata inspection** - Scans contiguous ERC-20 `approve` / `increaseAllowance` slices and decodes Weiroll `execute` and `executeShortcut` commands (both short and extended flags, direct or wrapped inside `EnsoRouter`) with zero false positives on legitimate `balanceOf(EnsoShortcuts)` calls
+- **On-chain `safeRouteSingle` wrapping** - Decodes `EnsoRouter.routeSingle` (`tokenIn`, `amountIn`, `innerData`) and upgrades it to `safeRouteSingle` so `EnsoRouter` enforces `balanceAfter - balanceBefore >= minAmountOut` on-chain
+- **Bundle action & swap-protection guards** - Rejects unprotected `enso:route` / `enso:swap` / raw swap `call` actions, blocks `enso:balance` with `estimate`, and guards `erc20:approve` and `transferFrom`
+- **Zero-first ERC-20 approval handling** - Automatically brackets `USDT` and `CRV` approvals with leading and trailing `approve(spender, 0)` resets
+- **Balanced Curve 2-coin LP math & bundles** - Value-weighted split math across mixed decimals (`stored_rates`), LP NAV USD pricing, and StableSwap-NG / Legacy `add_liquidity` bundle builders
+- **Canonical Curve LP & wrapper verification** - On-chain Multicall3 verification against Curve MetaRegistry, Stake DAO ProtocolController, Convex Booster, and Yearn V2 Curve Factory
+- **Runtime-agnostic** - Pure TypeScript (`viem` peer dependency only), dual CJS + ESM builds for Node.js, Bun, Cloudflare Workers, and browsers (ES2020+)
+
+## Installation
 
 ```bash
+npm install @yldfi/enso-core viem
+# or
 pnpm add @yldfi/enso-core viem
+# or
+yarn add @yldfi/enso-core viem
 ```
 
 ## Security Model
@@ -20,26 +47,20 @@ On Ethereum Mainnet, Enso V2 exposes three distinct contracts:
 
 Approving `EnsoShortcuts` allows any caller invoking `EnsoRouter` to pull tokens from the approving account. `@yldfi/enso-core` enforces four invariants:
 
-1. **Spender & target validation (`assertSafeEnsoTx`, `assertSafeApprovalSpender`, `assertSafeErc20ApprovalData`)** — rejects `EnsoShortcuts`, `0x0`, and targets that do not match the selected routing strategy (`router` vs `delegate`).
-2. **Weiroll & nested calldata inspection (`assertNoEnsoShortcutsApprovalInCalldata`)** — scans contiguous `approve`/`increaseAllowance` slices and decodes Weiroll `execute`/`executeShortcut` commands (both direct and inside `EnsoRouter` `routeSingle` / `safeRouteSingle` / `routeMulti` / `safeRouteMulti`, including extended commands) without false positives on legitimate `balanceOf(ENSO_SHORTCUTS)` calls.
-3. **Bundle action guards (`assertSafeEnsoBundleActions`)** — blocks `enso:balance` with `estimate` (which causes Enso to emit `EnsoShortcuts` approvals), restricts `enso:balance` `account`, and validates `erc20:approve`, raw `approve`/`increaseAllowance`, and `transferFrom` calls.
-4. **On-chain slippage floor (`wrapRouteSingleAsSafeRouteSingle`)** — upgrades `EnsoRouter.routeSingle` calldata to `safeRouteSingle` so `EnsoRouter` enforces `balanceAfter - balanceBefore >= minAmountOut` on-chain for `receiver`.
-
-## Subpath Exports
-
-- `@yldfi/enso-core` — all constants, safety guards, calldata helpers, bundle builders, and Curve LP utilities.
-- `@yldfi/enso-core/bundles` — `buildSafeApproveActions`, `buildBalancedCurveLpAddActions`, `buildPxCvxBundleActions`, and bundle types.
-- `@yldfi/enso-core/curve-lp` — `computeBalancedSplit`, `computeCurveLpNavUsd`, and `verifyCanonicalCurveLpTarget`.
+1. **Spender & target validation** (`assertSafeEnsoTx`, `assertSafeApprovalSpender`, `assertSafeErc20ApprovalData`)
+2. **Weiroll & nested calldata inspection** (`assertNoEnsoShortcutsApprovalInCalldata`)
+3. **Bundle action & slippage protection** (`assertSafeEnsoBundleActions`, `assertProtectedEnsoBundleActions`, `assertSafeSlippageBps`)
+4. **On-chain slippage floor** (`wrapRouteSingleAsSafeRouteSingle`, `decodeEnsoRouteSingle`)
 
 ## Usage
 
-### Validate an Enso Route and Enforce On-Chain `minAmountOut`
+### Validate an Enso Route and Wrap as `safeRouteSingle`
 
-```ts
+```typescript
 import {
+  applySlippageBps,
   assertSafeEnsoTx,
   wrapRouteSingleAsSafeRouteSingle,
-  applySlippageBps,
 } from "@yldfi/enso-core";
 
 const tx = assertSafeEnsoTx(ensoResponse, {
@@ -58,9 +79,21 @@ const safeData = wrapRouteSingleAsSafeRouteSingle({
 });
 ```
 
+### Guard Enso Bundle Actions Before Submission
+
+```typescript
+import {
+  assertProtectedEnsoBundleActions,
+  assertSafeEnsoBundleActions,
+} from "@yldfi/enso-core";
+
+assertProtectedEnsoBundleActions(actions);
+assertSafeEnsoBundleActions(actions, "zap bundle");
+```
+
 ### Build a Balanced 2-Coin Curve LP Add Bundle
 
-```ts
+```typescript
 import {
   buildBalancedCurveLpAddActions,
   computeBalancedSplit,
@@ -87,11 +120,63 @@ const actions = buildBalancedCurveLpAddActions({
 
 ### Verify a Canonical Curve LP or Wrapper On-Chain
 
-```ts
+```typescript
 import { verifyCanonicalCurveLpTarget } from "@yldfi/enso-core/curve-lp";
 
 const verified = await verifyCanonicalCurveLpTarget(publicClient, targetAddress);
 // verified?.kind is "lp" | "curve-gauge" | "stakedao" | "convex" | "yearn-v2"
+```
+
+## API Reference
+
+### Entry Points
+
+| Subpath | Contents |
+| --- | --- |
+| `@yldfi/enso-core` | All constants, safety guards, swap protection, calldata helpers, bundle builders, and Curve LP utilities |
+| `@yldfi/enso-core/bundles` | `buildSafeApproveActions`, `buildBalancedCurveLpAddActions`, `buildPxCvxBundleActions`, and bundle types |
+| `@yldfi/enso-core/curve-lp` | `computeBalancedSplit`, `computeCurveLpNavUsd`, and `verifyCanonicalCurveLpTarget` |
+
+### Safety & Swap Protection (`@yldfi/enso-core`)
+
+| Function | Description |
+| --- | --- |
+| `assertSafeEnsoTx(response, options)` | Validates `to`, `data`, `value`, strategy target, and scans calldata/Weiroll for forbidden `EnsoShortcuts` approvals |
+| `assertNoEnsoShortcutsApprovalInCalldata(data, context)` | Inspects contiguous ERC-20 `approve` / `increaseAllowance` bytes and decoded Weiroll `execute` / `executeShortcut` commands |
+| `assertSafeApprovalSpender(spender, context, options?)` | Rejects `0x0`, `EnsoShortcuts`, forbidden spenders, or spenders outside `allowedSpenders` |
+| `assertSafeErc20ApprovalData(data, context, options?)` | Decodes ERC-20 `approve` / `increaseAllowance` calldata and validates its spender |
+| `assertSafeEnsoBundleActions(actions, context?, options?)` | Guards `erc20:approve`, `enso:balance` (`estimate` / `account`), and raw `approve` / `increaseAllowance` / `transferFrom` calls |
+| `assertProtectedEnsoBundleActions(actions, options?)` | Rejects `enso:route` / `enso:swap` / raw swap `call` actions missing explicit slippage or positive minimum output |
+| `assertSafeSlippageBps(value, field?)` | Validates integer basis-point slippage within `0..MAX_SAFE_SLIPPAGE_BPS` (`5000`) |
+| `requiresZeroFirstApproval(token)` | Returns `true` for Ethereum mainnet tokens requiring zero-first allowance resets (`USDT`, `CRV`) |
+
+### Calldata Helpers (`@yldfi/enso-core`)
+
+| Function | Description |
+| --- | --- |
+| `decodeEnsoRouteSingle(data, expected?)` | Decodes `EnsoRouter.routeSingle` and optionally asserts `tokenIn`, `exactAmountIn`, or `maxAmountIn` |
+| `wrapRouteSingleAsSafeRouteSingle(params)` | Upgrades `routeSingle` calldata to `safeRouteSingle` with on-chain `minAmountOut` enforcement |
+| `applySlippageBps(amount, slippageBps)` | Computes `floor(amount * (10_000 - slippageBps) / 10_000)` |
+
+### Bundles & Curve LP (`@yldfi/enso-core/bundles`, `@yldfi/enso-core/curve-lp`)
+
+| Function | Description |
+| --- | --- |
+| `buildSafeApproveActions(params)` | Emits exact ERC-20 approval actions, bracketing `USDT` / `CRV` with leading and trailing zero resets |
+| `buildBalancedCurveLpAddActions(params)` | Builds balanced 2-coin Curve LP `add_liquidity` bundle actions (StableSwap-NG & Legacy with optional distinct `lpToken`) |
+| `buildPxCvxBundleActions(params)` | Builds `tokenIn -> CVX -> lpxCVX.swap -> pxCVX` sweep bundle actions |
+| `computeBalancedSplit(totalAmountIn, pool)` | Value-weighted 2-coin deposit split supporting mixed decimals via `storedRates` |
+| `computeCurveLpNavUsd(params)` | Mark-to-market 2-coin Curve LP NAV in USD from raw balances, decimals, prices, and total supply |
+| `verifyCanonicalCurveLpTarget(client, targetAddress, blockNumber?)` | Verifies Curve LP, Curve Gauge, Stake DAO, Convex, or Yearn V2 wrapper targets via Multicall3 |
+
+## Development
+
+```bash
+pnpm install
+pnpm type-check
+pnpm lint
+pnpm test
+pnpm build
 ```
 
 ## License
