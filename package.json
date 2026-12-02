@@ -1,6 +1,6 @@
 {
   "name": "@yldfi/enso-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "packageManager": "pnpm@11.5.1",
   "description": "Runtime-agnostic Enso Router V2 safety guards, Weiroll calldata inspection, safeRouteSingle wrapping, and balanced Curve LP / wrapper bundle builders",
   "main": "dist/index.js",
