@@ -14,6 +14,15 @@
   <a href="https://socket.dev/npm/package/@yldfi/enso-core"><img src="https://badge.socket.dev/npm/package/@yldfi/enso-core/0.1.1" alt="Socket Badge"></a> <!-- x-release-please-version -->
 </p>
 
+<p align="center">
+  <a href="https://yldfi.co">Website</a> •
+  <a href="https://docs.yldfi.co">Docs</a> •
+  <a href="https://x.com/yld_fi">X.com</a> •
+  <a href="https://github.com/yldfi">GitHub</a>
+</p>
+
+---
+
 ## Features
 
 - **Enso V2 target & spender validation** - Blocks approvals and direct calls targeting the shared `EnsoShortcuts` executor or zero address, and enforces strict `router` vs `delegate` strategy targets
