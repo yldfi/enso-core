@@ -1,9 +1,13 @@
 import { getAddress, type Address } from "viem";
 
 /**
- * Canonical Enso V2 contract addresses on Ethereum Mainnet (Chain ID 1).
+ * Canonical Enso V1/V2 contract addresses on Ethereum Mainnet (Chain ID 1).
  * Source: https://docs.enso.build/pages/build/reference/deployments
  */
+export const ENSO_ROUTER_V1_ADDRESS: Address = getAddress(
+  "0x80EbA3855878739F4710233A8a19d89Bdd2ffB8E",
+);
+
 export const ENSO_ROUTER_V2_ADDRESS: Address = getAddress(
   "0xF75584eF6673aD213a685a1B58Cc0330B8eA22Cf",
 );

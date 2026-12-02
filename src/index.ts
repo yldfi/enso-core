@@ -4,6 +4,7 @@ export {
   CVX_ADDRESS,
   ENSO_DELEGATE_V2_ADDRESS,
   ENSO_NATIVE_TOKEN_ADDRESS,
+  ENSO_ROUTER_V1_ADDRESS,
   ENSO_ROUTER_V2_ADDRESS,
   ENSO_SHORTCUTS_ADDRESS,
   LPX_CVX_ADDRESS,
@@ -14,6 +15,12 @@ export {
   YEARN_V2_REGISTRY_ADDRESS,
   ZERO_FIRST_APPROVAL_TOKENS,
 } from "./constants";
+
+export {
+  MAX_SAFE_SLIPPAGE_BPS,
+  assertProtectedEnsoBundleActions,
+  assertSafeSlippageBps,
+} from "./swap-protection";
 
 export {
   ENSO_ROUTER_ABI,
