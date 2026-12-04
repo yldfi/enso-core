@@ -31,6 +31,8 @@
 - **Bundle action & swap-protection guards** - Rejects unprotected `enso:route` / `enso:swap` / raw swap `call` actions, blocks `enso:balance` with `estimate`, and guards `erc20:approve` and `transferFrom`
 - **Zero-first ERC-20 approval handling** - Automatically brackets `USDT` and `CRV` approvals with leading and trailing `approve(spender, 0)` resets
 - **Balanced Curve 2-coin LP math & bundles** - Value-weighted split math across mixed decimals (`stored_rates`), LP NAV USD pricing, and StableSwap-NG / Legacy `add_liquidity` bundle builders
+- **LP entry & exit guards** - Exact pool bid and deposit-deviation maths, a gas-aware bounded guard for single-sided deposits, net-of-gas exit venue selection, and fail-closed quote helpers that throw instead of guessing
+- **Bounded Maverick V2 quote window** - A positive-int32 `tickLimit` that turns an oversized swap into a fast partial fill instead of an empty-tick walk that stalls the node
 - **Canonical Curve LP & wrapper verification** - On-chain Multicall3 verification against Curve MetaRegistry, Stake DAO ProtocolController, Convex Booster, and Yearn V2 Curve Factory
 - **Runtime-agnostic** - Pure TypeScript (`viem` peer dependency only), dual CJS + ESM builds for Node.js, Bun, Cloudflare Workers, and browsers (ES2020+)
 
@@ -144,7 +146,7 @@ const verified = await verifyCanonicalCurveLpTarget(publicClient, targetAddress)
 | --- | --- |
 | `@yldfi/enso-core` | All constants, safety guards, swap protection, calldata helpers, bundle builders, and Curve LP utilities |
 | `@yldfi/enso-core/bundles` | `buildSafeApproveActions`, `buildBalancedCurveLpAddActions`, `buildPxCvxBundleActions`, and bundle types |
-| `@yldfi/enso-core/curve-lp` | `computeBalancedSplit`, `computeCurveLpNavUsd`, and `verifyCanonicalCurveLpTarget` |
+| `@yldfi/enso-core/curve-lp` | `computeBalancedSplit`, `computeCurveLpNavUsd`, `verifyCanonicalCurveLpTarget`, and the LP guard: `curveBidForCoin`, `curveDepositOvershootIncreaseBps`, `curveDepositDeviationIncreaseBps`, `curveDepositBidMoveBps`, `calcExpectedLpMint`, `calcExpectedWithdrawOneCoin`, `heavierCoinIndex`, `computeBalancedCurveSplit`, `selectBalancedZapInMode`, `selectBetterExitVenue`, `DEFAULT_LP_GUARD_LIMITS` |
 
 ### Safety & Swap Protection (`@yldfi/enso-core`)
 
@@ -177,6 +179,17 @@ const verified = await verifyCanonicalCurveLpTarget(publicClient, targetAddress)
 | `computeBalancedSplit(totalAmountIn, pool)` | Value-weighted 2-coin deposit split supporting mixed decimals via `storedRates` |
 | `computeCurveLpNavUsd(params)` | Mark-to-market 2-coin Curve LP NAV in USD from raw balances, decimals, prices, and total supply |
 | `verifyCanonicalCurveLpTarget(client, targetAddress, blockNumber?)` | Verifies Curve LP, Curve Gauge, Stake DAO, Convex, or Yearn V2 wrapper targets via Multicall3 |
+| `curveBidForCoin(params, i, dxUnit, balances?)` | Pool's marginal bid for coin `i` in the other coin, from exact StableSwap-NG/Legacy maths |
+| `curveDepositOvershootIncreaseBps(params, i, amountIn, referenceBid, dxUnit?)` | bps a single-sided deposit widens the gap between the pool bid and a market reference |
+| `curveDepositDeviationIncreaseBps(params, amounts, i, referenceBid, dxUnit?)` | Same, in either direction, for a two-coin deposit |
+| `curveDepositBidMoveBps(params, i, amountIn, dxUnit?)` | bps a single-sided deposit moves the pool's own bid, with no external reference |
+| `calcExpectedLpMint(params, amounts)` / `calcExpectedWithdrawOneCoin(params, lp, i)` | Exact LP minted by `add_liquidity` / coin out of `remove_liquidity_one_coin` |
+| `heavierCoinIndex(params)` | Index of the heavier coin in rate-adjusted pool units |
+| `computeBalancedCurveSplit(amountIn, balances, coin1PerCoin0, dxUnit?)` | Split that lands on the pool's raw ratio; sub-0.5% legs collapse |
+| `selectBalancedZapInMode(params)` | Picks single-sided vs balanced by LP net of gas under `DEFAULT_LP_GUARD_LIMITS`, with a bounded price guard |
+| `selectBetterExitVenue({ first, second, unitGasCost })` | Exit venue by output net of gas; ties go to `second`, an unquoted venue is never chosen |
+| `maverickTickLimit(tokenAIn, span?)` / `isMaverickPartialFill(amountIn, usedIn, amountOut)` | Bounded quote tick window and the partial-fill rejection it relies on |
+| `requireQuote(value, context)` / `requirePositiveQuote(value, context)` | Fail-closed helpers: throw `QuoteUnavailableError` instead of falling back |
 
 ## Development
 
