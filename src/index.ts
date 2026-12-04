@@ -62,13 +62,44 @@ export {
 } from "./bundles";
 
 export type {
+  BalancedCurveSplit,
   BalancedSplit,
+  BalancedZapInChoice,
+  BalancedZapInModeParams,
+  BalancedZapInReason,
+  CurveLiquidityParams,
   CurveLpWrapperKind,
   CurveTwoCoinState,
+  ExitOptionQuote,
+  LpGuardLimits,
   VerifiedCurveLpTarget,
 } from "./curve-lp";
 export {
+  CURVE_LP_SCALE,
+  DEFAULT_LP_GUARD_LIMITS,
+  calcExpectedLpMint,
+  calcExpectedWithdrawOneCoin,
+  computeBalancedCurveSplit,
   computeBalancedSplit,
   computeCurveLpNavUsd,
+  curveBidForCoin,
+  curveDepositBidMoveBps,
+  curveDepositDeviationIncreaseBps,
+  curveDepositOvershootIncreaseBps,
+  heavierCoinIndex,
+  selectBalancedZapInMode,
+  selectBetterExitVenue,
   verifyCanonicalCurveLpTarget,
 } from "./curve-lp";
+
+export {
+  DEFAULT_MAVERICK_QUOTE_TICK_SPAN,
+  isMaverickPartialFill,
+  maverickTickLimit,
+} from "./maverick";
+
+export {
+  QuoteUnavailableError,
+  requirePositiveQuote,
+  requireQuote,
+} from "./quotes";

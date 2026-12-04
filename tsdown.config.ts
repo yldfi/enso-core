@@ -18,7 +18,7 @@ export default defineConfig({
   platform: "neutral",
   treeshake: true,
   deps: {
-    neverBundle: ["viem"],
+    neverBundle: ["viem", "@yldfi/curve-amm-math"],
   },
   outExtensions: ({ format }) =>
     format === "cjs" ? { js: ".js" } : { js: ".mjs", dts: ".d.ts" },
